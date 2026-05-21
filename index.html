@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FF8FAB" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="구내식당" />
+  <title>🍱 구내식당 주간메뉴</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ── 리셋 & 변수 ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pink:    #FF8FAB;
+      --pink2:   #FFB3C6;
+      --pink-bg: #FFF0F5;
+      --yellow:  #FFD166;
+      --green:   #06D6A0;
+      --blue:    #118AB2;
+      --peach:   #FFF1E6;
+      --white:   #FFFFFF;
+      --gray1:   #F8F8F8;
+      --gray2:   #EFEFEF;
+      --text:    #2D2D2D;
+      --text2:   #888;
+      --radius:  20px;
+      --shadow:  0 4px 24px rgba(255,143,171,0.15);
+    }
+
+    body {
+      font-family: 'Nunito', '맑은 고딕', sans-serif;
+      background: #FFF5F8;
+      color: var(--text);
+      min-height: 100dvh;
+      padding-bottom: 32px;
+    }
+
+    /* ── 헤더 ── */
+    .header {
+      background: linear-gradient(135deg, #FF8FAB 0%, #FFB3C6 100%);
+      padding: 20px 20px 28px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(255,143,171,0.3);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .header-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: white;
+      letter-spacing: -0.5px;
+    }
+
+    .header-title span { font-size: 24px; }
+
+    .refresh-btn {
+      background: rgba(255,255,255,0.25);
+      border: none;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s;
+    }
+
+    .refresh-btn:active { transform: rotate(180deg); }
+
+    .header-date {
+      font-size: 13px;
+      color: rgba(255,255,255,0.85);
+      font-weight: 600;
+    }
+
+    /* ── 요일 탭 ── */
+    .day-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 16px 20px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .day-tabs::-webkit-scrollbar { display: none; }
+
+    .day-tab {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      background: var(--white);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .day-tab .day-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text2);
+    }
+
+    .day-tab .day-date {
+      font-size: 11px;
+      color: var(--text2);
+      font-weight: 600;
+    }
+
+    .day-tab.active {
+      background: var(--pink);
+      box-shadow: 0 4px 16px rgba(255,143,171,0.4);
+    }
+
+    .day-tab.active .day-name,
+    .day-tab.active .day-date {
+      color: white;
+    }
+
+    .day-tab.today .day-name {
+      color: var(--pink);
+    }
+
+    .day-tab.today::after {
+      content: '오늘';
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--pink);
+      background: var(--pink-bg);
+      padding: 1px 5px;
+      border-radius: 10px;
+    }
+
+    .day-tab.active.today::after {
+      color: white;
+      background: rgba(255,255,255,0.3);
+    }
+
+    /* ── 메인 콘텐츠 ── */
+    .content {
+      padding: 20px;
+    }
+
+    /* ── 메뉴 카드 ── */
+    .menu-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .menu-card-header {
+      background: linear-gradient(135deg, #FF8FAB, #FFB3C6);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu-card-header .day-big {
+      font-size: 32px;
+      font-weight: 900;
+      color: white;
+    }
+
+    .menu-card-header .date-info {
+      flex: 1;
+    }
+
+    .menu-card-header .date-full {
+      font-size: 14px;
+      color: rgba(255,255,255,0.9);
+      font-weight: 700;
+    }
+
+    .today-badge {
+      background: var(--yellow);
+      color: #7A5500;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .menu-items {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px;
+      background: var(--gray1);
+      border-radius: 14px;
+      transition: transform 0.15s;
+    }
+
+    .menu-item:active { transform: scale(0.98); }
+
+    .menu-item-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .menu-item-info { flex: 1; }
+
+    .menu-item-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--pink);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 3px;
+    }
+
+    .menu-item-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .menu-item-sub {
+      font-size: 12px;
+      color: var(--text2);
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
+    /* ── 빈 메뉴 ── */
+    .empty-menu {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text2);
+    }
+
+    .empty-menu .empty-icon { font-size: 52px; margin-bottom: 12px; }
+    .empty-menu .empty-text { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .empty-menu .empty-sub  { font-size: 13px; font-weight: 600; }
+
+    /* ── 로딩 ── */
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      gap: 16px;
+    }
+
+    .loading-spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid var(--pink-bg);
+      border-top-color: var(--pink);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text2);
+    }
+
+    /* ── 에러 ── */
+    .error-box {
+      margin: 20px;
+      background: #FFF0F0;
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+    }
+
+    .error-icon { font-size: 40px; margin-bottom: 12px; }
+    .error-title { font-size: 15px; font-weight: 800; color: #E05555; margin-bottom: 6px; }
+    .error-msg   { font-size: 12px; color: #999; font-weight: 600; }
+
+    /* ── 주간 요약 ── */
+    .week-summary {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-top: 16px;
+    }
+
+    .week-summary-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text2);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .week-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--gray2);
+      cursor: pointer;
+    }
+
+    .week-row:last-child { border-bottom: none; }
+
+    .week-row-day {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--gray2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text2);
+      flex-shrink: 0;
+    }
+
+    .week-row-day.today {
+      background: var(--pink);
+      color: white;
+    }
+
+    .week-row-menu {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .week-row-menu.empty { color: var(--text2); font-weight: 600; }
+
+    /* ── 설정 안내 배너 ── */
+    .setup-banner {
+      margin: 20px;
+      background: linear-gradient(135deg, #E8F4FF, #F0E8FF);
+      border-radius: var(--radius);
+      padding: 20px;
+      border-left: 4px solid #64B5F6;
+    }
+
+    .setup-banner-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #1565C0;
+      margin-bottom: 8px;
+    }
+
+    .setup-banner-text {
+      font-size: 12px;
+      color: #555;
+      line-height: 1.7;
+      font-weight: 600;
+    }
+
+    code {
+      background: rgba(0,0,0,0.07);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 11px;
+    }
+
+    /* ── 푸터 ── */
+    .footer {
+      text-align: center;
+      padding: 24px 20px 0;
+      font-size: 11px;
+      color: var(--text2);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ★★★ 여기에 구글 시트 ID를 입력하세요 ★★★
+     예: https://docs.google.com/spreadsheets/d/[이부분]/edit
+     아래 SHEET_ID 에 붙여넣기 -->
+
+<script>
+// ════════════════════════════════════════════
+//   ★ 설정 (처음 한 번만 바꾸면 됩니다) ★
+// ════════════════════════════════════════════
+const SHEET_ID = '1gA1E_ZWVl-3EBxNdCSHe2on76zhvK3kVrcKZPwYZGoY';
+// ════════════════════════════════════════════
+
+const DAYS = ['일','월','화','수','목','금','토'];
+const DAY_NAMES = ['월','화','수','목','금'];
+const ICONS = {
+  '메인': '🍽️', '국': '🍲', '반찬': '🥗', '밥': '🍚',
+  '특식': '⭐', '디저트': '🍮', '샐러드': '🥙', '기타': '🍴'
+};
+
+let allMenus = {};  // { "YYYY-MM-DD": { main, soup, side1, side2, side3, note } }
+let selectedDate = '';
+let todayStr = '';
+
+// ── 날짜 헬퍼 ──
+function getWeekMonday(date) {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  return d;
+}
+
+function formatDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function formatDisplay(d) {
+  return `${d.getMonth()+1}월 ${d.getDate()}일`;
+}
+
+function getThisWeekDates() {
+  const mon = getWeekMonday(new Date());
+  return Array.from({length:5}, (_,i) => {
+    const d = new Date(mon);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+}
+
+// ── 구글 시트 파싱 ──
+async function fetchMenuFromSheet() {
+  if (SHEET_ID === '1gA1E_ZWVl-3EBxNdCSHe2on76zhvK3kVrcKZPwYZGoY') return null;
+
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=Sheet1`;
+  const res = await fetch(url);
+  const text = await res.text();
+  const json = JSON.parse(text.slice(47, -2));
+
+  const rows = json.table.rows;
+  const result = {};
+
+  for (const row of rows) {
+    if (!row.c || !row.c[0] || !row.c[0].v) continue;
+
+    // 날짜 파싱 (Date(2024,0,15) 형식 또는 문자열)
+    let dateStr = '';
+    const rawDate = row.c[0].v;
+    if (typeof rawDate === 'string' && rawDate.startsWith('Date(')) {
+      const parts = rawDate.slice(5,-1).split(',').map(Number);
+      const d = new Date(parts[0], parts[1], parts[2]);
+      dateStr = formatDate(d);
+    } else if (typeof rawDate === 'string') {
+      dateStr = rawDate.trim();
+    }
+
+    if (!dateStr) continue;
+
+    const get = (i) => (row.c[i] && row.c[i].v) ? String(row.c[i].v).trim() : '';
+    result[dateStr] = {
+      main:  get(1),
+      soup:  get(2),
+      side1: get(3),
+      side2: get(4),
+      side3: get(5),
+      note:  get(6),
+    };
+  }
+
+  return result;
+}
+
+// ── 샘플 데이터 (시트 연동 전 미리보기용) ──
+function getSampleMenus() {
+  const dates = getThisWeekDates();
+  const samples = [
+    { main:'제육볶음', soup:'된장찌개', side1:'콩나물무침', side2:'깍두기', side3:'흰쌀밥', note:'' },
+    { main:'닭갈비',   soup:'미역국',   side1:'시금치나물', side2:'배추김치', side3:'흰쌀밥', note:'매운맛 주의' },
+    { main:'돈까스',   soup:'순두부찌개', side1:'감자조림', side2:'단무지', side3:'흰쌀밥', note:'' },
+    { main:'비빔밥',   soup:'북어국',   side1:'나물모듬', side2:'깍두기', side3:'흰쌀밥', note:'계란 반숙 포함' },
+    { main:'삼겹살구이', soup:'김치찌개', side1:'쌈채소', side2:'마늘', side3:'흰쌀밥', note:'금요일 특식! 🎉' },
+  ];
+  const result = {};
+  dates.forEach((d, i) => {
+    result[formatDate(d)] = samples[i];
+  });
+  return result;
+}
+
+// ── UI 렌더링 ──
+function renderApp(menus, isDemo) {
+  const weekDates = getThisWeekDates();
+  todayStr = formatDate(new Date());
+  if (!selectedDate || !weekDates.find(d => formatDate(d) === selectedDate)) {
+    const todayInWeek = weekDates.find(d => formatDate(d) === todayStr);
+    selectedDate = todayInWeek ? todayStr : formatDate(weekDates[0]);
+  }
+
+  document.querySelector('.day-tabs').innerHTML = weekDates.map((d, i) => {
+    const ds = formatDate(d);
+    const isToday = ds === todayStr;
+    const isActive = ds === selectedDate;
+    return `
+      <button class="day-tab ${isToday?'today':''} ${isActive?'active':''}"
+              onclick="selectDay('${ds}')">
+        <span class="day-name">${DAY_NAMES[i]}</span>
+        <span class="day-date">${d.getMonth()+1}/${d.getDate()}</span>
+      </button>`;
+  }).join('');
+
+  renderMenuCard(menus, selectedDate);
+  renderWeekSummary(menus, weekDates);
+
+  if (isDemo) renderDemoBanner();
+}
+
+function selectDay(dateStr) {
+  selectedDate = dateStr;
+  document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+
+  renderMenuCard(allMenus, dateStr);
+}
+
+function renderMenuCard(menus, dateStr) {
+  const menu = menus[dateStr];
+  const d = new Date(dateStr + 'T00:00:00');
+  const dayName = DAYS[d.getDay()];
+  const isToday = dateStr === todayStr;
+  const container = document.querySelector('.menu-card-area');
+
+  if (!menu || (!menu.main && !menu.soup && !menu.side1)) {
+    container.innerHTML = `
+      <div class="menu-card">
+        <div class="menu-card-header">
+          <div class="day-big">${dayName}</div>
+          <div class="date-info">
+            <div class="date-full">${d.getMonth()+1}월 ${d.getDate()}일 (${dayName}요일)</div>
+            ${isToday ? '<div class="today-badge">오늘</div>' : ''}
+          </div>
+        </div>
+        <div class="empty-menu">
+          <div class="empty-icon">😴</div>
+          <div class="empty-text">메뉴가 아직 없어요</div>
+          <div class="empty-sub">곧 업데이트될 예정이에요!</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const items = [
+    menu.main  ? {label:'오늘의 메인', icon:'🍽️', name:menu.main}  : null,
+    menu.soup  ? {label:'국 / 찌개',   icon:'🍲', name:menu.soup}  : null,
+    menu.side1 ? {label:'반찬',        icon:'🥗', name:menu.side1} : null,
+    menu.side2 ? {label:'반찬',        icon:'🥗', name:menu.side2} : null,
+    menu.side3 ? {label:'밥',          icon:'🍚', name:menu.side3} : null,
+    menu.note  ? {label:'메모',        icon:'📝', name:menu.note}  : null,
+  ].filter(Boolean);
+
+  container.innerHTML = `
+    <div class="menu-card">
+      <div class="menu-card-header">
+        <div class="day-big">${dayName}</div>
+        <div class="date-info">
+          <div class="date-full">${d.getMonth()+1}월 ${d.getDate()}일 (${dayName}요일)</div>
+          ${isToday ? '<div class="today-badge">✨ 오늘</div>' : ''}
+        </div>
+      </div>
+      <div class="menu-items">
+        ${items.map(item => `
+          <div class="menu-item">
+            <div class="menu-item-icon">${item.icon}</div>
+            <div class="menu-item-info">
+              <div class="menu-item-label">${item.label}</div>
+              <div class="menu-item-name">${item.name}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderWeekSummary(menus, weekDates) {
+  const rows = weekDates.map((d, i) => {
+    const ds = formatDate(d);
+    const menu = menus[ds];
+    const isToday = ds === todayStr;
+    const mainMenu = menu && menu.main ? menu.main : '';
+    return `
+      <div class="week-row" onclick="selectDay('${ds}'); scrollToTop();">
+        <div class="week-row-day ${isToday?'today':''}">${DAY_NAMES[i]}</div>
+        <div class="week-row-menu ${mainMenu?'':'empty'}">${mainMenu || '미정'}</div>
+        <span style="color:#CCC; font-size:18px;">›</span>
+      </div>`;
+  }).join('');
+
+  document.querySelector('.week-summary').innerHTML = `
+    <div class="week-summary-title">📋 이번 주 한눈에 보기</div>
+    ${rows}`;
+}
+
+function renderDemoBanner() {
+  const existing = document.querySelector('.setup-banner');
+  if (existing) return;
+  const banner = document.createElement('div');
+  banner.className = 'setup-banner';
+  banner.innerHTML = `
+    <div class="setup-banner-title">⚙️ 구글 시트 연동이 필요해요!</div>
+    <div class="setup-banner-text">
+      지금은 샘플 데이터가 표시되고 있어요.<br>
+      <strong>설정방법:</strong><br>
+      1. 구글 시트를 공개 공유 설정<br>
+      2. 주소창의 시트 ID를 복사<br>
+      &nbsp;&nbsp; <code>docs.google.com/spreadsheets/d/<strong>[이부분]</strong>/edit</code><br>
+      3. <code>index.html</code> 상단 <code>SHEET_ID</code>에 붙여넣기<br><br>
+      <strong>시트 열 순서:</strong> 날짜 | 메인 | 국 | 반찬1 | 반찬2 | 반찬3 | 메모
+    </div>`;
+  document.querySelector('.content').insertBefore(banner, document.querySelector('.footer'));
+}
+
+function scrollToTop() {
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ── 앱 초기화 ──
+async function init(showLoading = true) {
+  if (showLoading) {
+    document.querySelector('.menu-card-area').innerHTML = `
+      <div class="loading">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">메뉴 불러오는 중...</div>
+      </div>`;
+  }
+
+  try {
+    let menus = null;
+    let isDemo = false;
+
+    if (SHEET_ID !== '1gA1E_ZWVl-3EBxNdCSHe2on76zhvK3kVrcKZPwYZGoY') {
+      menus = await fetchMenuFromSheet();
+    }
+
+    if (!menus) {
+      menus = getSampleMenus();
+      isDemo = true;
+    }
+
+    allMenus = menus;
+    renderApp(menus, isDemo);
+
+    // 오늘 탭으로 스크롤
+    const activeTab = document.querySelector('.day-tab.active');
+    if (activeTab) activeTab.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+
+  } catch (e) {
+    document.querySelector('.menu-card-area').innerHTML = `
+      <div class="error-box">
+        <div class="error-icon">😵</div>
+        <div class="error-title">메뉴를 불러오지 못했어요</div>
+        <div class="error-msg">인터넷 연결을 확인하거나<br>잠시 후 다시 시도해주세요</div>
+      </div>`;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => init());
+</script>
+
+<!-- ── HTML 구조 ── -->
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-title"><span>🍱</span> 이번 주 구내식당</div>
+    <button class="refresh-btn" onclick="init(false)" title="새로고침">🔄</button>
+  </div>
+  <div class="header-date" id="header-date">
+    <script>
+      const now = new Date();
+      document.currentScript.previousElementSibling.textContent =
+        `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 · 점심 메뉴`;
+    </script>
+  </div>
+</div>
+
+<div class="day-tabs"><!-- JS로 렌더링 --></div>
+
+<div class="content">
+  <div class="menu-card-area">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">메뉴 불러오는 중...</div>
+    </div>
+  </div>
+
+  <div class="week-summary"><!-- JS로 렌더링 --></div>
+
+  <div class="footer">
+    🌸 맛있는 점심 드세요!<br>
+    <span style="font-size:10px;opacity:0.6;">아이콘을 눌러 홈 화면에 추가하세요</span>
+  </div>
+</div>
+
+</body>
+</html>
